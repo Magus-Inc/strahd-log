@@ -195,7 +195,9 @@ def test_workflow_deploys_main_and_previews_from_main_only():
     for job in ("build", "comment"):
         checkout = jobs[job]["steps"][0]
         assert checkout["uses"].startswith("actions/checkout@")
-        assert checkout["with"] == {"ref": "main", "persist-credentials": False}
+        # The build checks out all of main's history for the sitemap's dates (build.sitemap_dates).
+        depth = {"fetch-depth": 0} if job == "build" else {}
+        assert checkout["with"] == {"ref": "main", "persist-credentials": False, **depth}
     steps = {s.get("name") or s.get("id") or s["uses"]: s for s in jobs["build"]["steps"]}
     assert steps["Build"]["env"]["GOATCOUNTER"] == "owlbear"
     assert "GOATCOUNTER" not in steps["Build pull request previews"]["env"]

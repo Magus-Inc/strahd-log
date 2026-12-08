@@ -73,6 +73,7 @@ class WikiPage:
     # link as usual. For a title another page shares (two people named Bianca), or one a recap list
     # names in passing ("Arabelle's prophecy") where the story never does.
     link_by_hand: bool = False
+    file: Path | None = None  # content/wiki/<slug>.md, for the sitemap's last-changed date
     body_md: str = ""
     html: str = ""
     mentioned_in: list = field(default_factory=list)  # posts, newest first
@@ -143,6 +144,7 @@ def parse_wiki_page(path: Path, split_front_matter) -> WikiPage:
         link_by_hand=bool(meta.get("link_by_hand")),
         heard_of_in=[str(h) for h in heard],
         body_md=body,
+        file=path,
     )
 
 

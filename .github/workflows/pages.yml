@@ -38,10 +38,13 @@ jobs:
       origin: ${{ steps.pages.outputs.origin }}
       base_path: ${{ steps.pages.outputs.base_path }}
     steps:
-      # Always main, whatever triggered the run.
+      # Always main, whatever triggered the run. All history: sitemap.xml dates each page by the last
+      # commit to its file (build.sitemap_dates). The previews step below fetches PRs with --depth 1,
+      # which makes this clone shallow: anything that reads history must run before it.
       - uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
