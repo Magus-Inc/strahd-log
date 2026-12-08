@@ -20,6 +20,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
@@ -838,13 +839,74 @@ def sitemap_paths(site: Site) -> list[str]:
     return list(dict.fromkeys(paths))
 
 
-def build_sitemap(paths: list[str], root: str) -> str:
-    """sitemap.xml (sitemaps.org); root is the site's absolute address ending in '/'."""
+def last_changed(files: list[Path]) -> dict[Path, str]:
+    """The day (YYYY-MM-DD) of the last commit to each file, from git history. Empty when the files
+    are not in a git checkout or the checkout is shallow: then every file would look changed in the
+    one commit there is, and Google stops trusting a sitemap's dates once they are wrong."""
+    files = [f.resolve() for f in files if f]
+    if not files:
+        return {}
+    repo = files[0].parent
+
+    def git(*args: str) -> str:
+        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                              encoding="utf-8", check=True).stdout.strip()
+    try:
+        top = Path(git("rev-parse", "--show-toplevel")).resolve()
+        if git("rev-parse", "--is-shallow-repository") != "false":
+            return {}
+        wanted = {f.relative_to(top).as_posix(): f for f in files if f.is_relative_to(top)}
+        # Folders, not every file, on the command line: Windows caps a command at 32,767 characters.
+        folders = sorted({name.rsplit("/", 1)[0] if "/" in name else "." for name in wanted})
+        log = subprocess.run(["git", "-C", str(top), "-c", "core.quotePath=false", "log", "--format=@%cs",
+                              "--name-only", "--no-renames", "--", *folders], capture_output=True, text=True,
+                             encoding="utf-8", check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return {}
+    days: dict[Path, str] = {}
+    day = ""
+    for line in log.splitlines():  # newest commit first, so the first day seen for a file is its last change
+        if line.startswith("@"):
+            day = line[1:]
+        elif line in wanted and wanted[line] not in days:
+            days[wanted[line]] = day
+    return days
+
+
+def sitemap_dates(site: Site) -> dict[str, str]:
+    """Each sitemap path's last-changed day: a post or wiki page from its own file, the home and tags
+    pages from the newest post, the wiki index from the newest wiki page, Start here and the map from
+    their data files. Paths with no known day are left out."""
+    sources: dict[str, list[Path]] = {p.path: [p.source] for p in site.posts if p.source}
+    sources |= {w.path: [w.file] for w in site.pages if w.file}
+    posts = [p.source for p in site.posts if p.source]
+    sources[""] = sources["tags/"] = posts
+    sources["wiki/"] = [w.file for w in site.pages if w.file]
+    sources["start/"] = [site.data_dir / "start-here.yaml"]
+    sources["map/"] = [site.map_file, site.data_dir / "geography.yaml"]
+    days = last_changed(sorted({f for files in sources.values() for f in files if f and f.is_file()}))
+    if not days:
+        return {}
+    known = {f.resolve(): d for f, d in days.items()}
+    out = {}
+    for path, files in sources.items():
+        found = [known[f.resolve()] for f in files if f and f.resolve() in known]
+        if found:
+            out[path] = max(found)
+    return out
+
+
+def build_sitemap(paths: list[str], root: str, dates: dict[str, str] | None = None) -> str:
+    """sitemap.xml (sitemaps.org); root is the site's absolute address ending in '/'. dates gives a
+    path's <lastmod> day (sitemap_dates)."""
     ns = "http://www.sitemaps.org/schemas/sitemap/0.9"
     ET.register_namespace("", ns)
     urlset = ET.Element(f"{{{ns}}}urlset")
     for path in paths:
-        ET.SubElement(ET.SubElement(urlset, f"{{{ns}}}url"), f"{{{ns}}}loc").text = root + path
+        url = ET.SubElement(urlset, f"{{{ns}}}url")
+        ET.SubElement(url, f"{{{ns}}}loc").text = root + path
+        if dates and path in dates:
+            ET.SubElement(url, f"{{{ns}}}lastmod").text = dates[path]
     return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(urlset, encoding="unicode") + "\n"
 
 
@@ -863,7 +925,7 @@ def write_extras(site: Site, env: Environment, out_dir: Path, site_url: str, bas
         write(out_dir / "start" / "index.html",
               env.get_template("start.html").render(share_page={"path": "start/"}, start=site.start))
     write(out_dir / "feed.xml", build_feed(site.posts, site_url + base))
-    write(out_dir / "sitemap.xml", build_sitemap(sitemap_paths(site), site_url + base))
+    write(out_dir / "sitemap.xml", build_sitemap(sitemap_paths(site), site_url + base, sitemap_dates(site)))
     write(out_dir / "robots.txt", robots_txt(site_url + base))
     redirects = site.map_file.parent / "redirects.yaml"
     write_redirects(out_dir, load_redirects(redirects), site.posts, base, load_redirects(redirects, "wiki"), site.pages)

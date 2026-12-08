@@ -1,4 +1,5 @@
 import json
+import os
 import re
 from datetime import datetime
 from pathlib import Path
@@ -7,6 +8,9 @@ from xml.etree import ElementTree as ET
 import pytest
 
 import build
+import yaml
+
+ROOT = Path(build.__file__).resolve().parent
 
 ATOM = "{http://www.w3.org/2005/Atom}"
 
@@ -418,6 +422,83 @@ def test_sitemap_lists_every_page_worth_finding(content, tmp_path):
     for url in urls:  # every listed address is a real page in the build
         page = out / url.removeprefix(root) / "index.html"
         assert page.is_file(), url
+
+
+def _git(repo, *args, when=None):
+    import subprocess
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+           "GIT_COMMITTER_EMAIL": "t@t"}
+    if when:
+        env |= {"GIT_AUTHOR_DATE": when, "GIT_COMMITTER_DATE": when}
+    subprocess.run(["git", "-C", str(repo), *args], check=True, env=env, capture_output=True)
+
+
+def test_sitemap_gives_each_page_the_day_its_words_last_changed(content, tmp_path):
+    """Google crawls a new site slowly (Chris, 2026-12-08: 355 pages "Discovered - currently not
+    indexed"). <lastmod> tells it which pages changed; it trusts the dates only when they are true, so
+    each page gets the last commit to its own file (a post's .md), and the home and tags pages the
+    newest post."""
+    import xml.etree.ElementTree as ET
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "posts", when="2026-01-02T10:00:00+00:00")
+    third = content / "2026-09-01-third.md"
+    third.write_text(third.read_text(encoding="utf-8") + "\nMore.\n", encoding="utf-8")
+    _git(tmp_path, "commit", "-qam", "edit", when="2026-03-04T10:00:00+00:00")
+    out = tmp_path / "public"
+    build.build(content, out, site_url="https://log.example")
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    tree = ET.fromstring((out / "sitemap.xml").read_text(encoding="utf-8"))
+    dates = {u.find(ns + "loc").text: getattr(u.find(ns + "lastmod"), "text", None) for u in tree}
+    assert dates["https://log.example/posts/first/"] == "2026-01-02"
+    assert dates["https://log.example/posts/third/"] == "2026-03-04"
+    assert dates["https://log.example/"] == dates["https://log.example/tags/"] == "2026-03-04"
+
+
+def test_sitemap_leaves_out_dates_it_cannot_know(content, tmp_path):
+    """No history (not a git checkout, or a shallow one where every file looks changed in the last
+    commit): no <lastmod> at all, since a wrong date teaches Google to ignore them."""
+    out = tmp_path / "public"
+    build.build(content, out, site_url="https://log.example")
+    assert "<lastmod>" not in (out / "sitemap.xml").read_text(encoding="utf-8")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "posts")
+    clone = tmp_path / "clone"
+    import subprocess
+    subprocess.run(["git", "clone", "-q", "--depth", "1", tmp_path.as_uri(), str(clone)], check=True, capture_output=True)
+    assert build.last_changed([clone / "content" / "2026-09-01-third.md"]) == {}
+
+
+def test_last_changed_skips_files_outside_the_repo_and_reads_any_name(tmp_path):
+    """A file outside the checkout (an overridden data folder) must not cost the others their dates,
+    and names with accents still match."""
+    repo = tmp_path / "repo"
+    (repo / "wiki").mkdir(parents=True)
+    accented = repo / "wiki" / "zoë.md"
+    accented.write_text("x", encoding="utf-8")
+    (repo / "a.md").write_text("x", encoding="utf-8")
+    outside = tmp_path / "outside.md"
+    outside.write_text("x", encoding="utf-8")
+    _git(repo, "init", "-q")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-qm", "one", when="2026-05-06T10:00:00+00:00")
+    days = build.last_changed([accented, repo / "a.md", outside])
+    assert days == {accented.resolve(): "2026-05-06", (repo / "a.md").resolve(): "2026-05-06"}
+
+
+def test_sitemap_dates_wiki_pages_from_their_own_files():
+    """Wiki pages carry their file, so the sitemap can date them."""
+    import wiki
+    pages = wiki.load_wiki(ROOT / "content" / "wiki", build.split_front_matter)
+    assert pages and all(p.file and p.file.is_file() for p in pages)
+
+
+def test_publish_workflow_checks_out_full_history_for_sitemap_dates():
+    """The sitemap dates come from git history, so the publish build needs all of it."""
+    data = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+    checkout = next(s for s in data["jobs"]["build"]["steps"] if str(s.get("uses", "")).startswith("actions/checkout"))
+    assert checkout["with"].get("fetch-depth") == 0
 
 
 def test_robots_txt_points_search_engines_at_the_sitemap(content, tmp_path):
