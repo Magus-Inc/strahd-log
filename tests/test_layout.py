@@ -132,7 +132,7 @@ def test_recap_lists_are_bullets(site):
     problems = []
     names = "key-locations|encounters|loot|notable-npcs|plot-points|session-highlights"
     for slug in slugs:
-        for section in re.findall(rf'<h2 id="(?:{names})">.*?(?=<h2|$)', body(out, slug), re.S):
+        for section in re.findall(rf'<h2 id="(?:{names})"[^>]*>.*?(?=<h2|$)', body(out, slug), re.S):
             for p in re.findall(r"(?<!<li>)<p>(?!<img)(.*?)</p>", re.sub(r"<li>.*?</li>|<aside.*?</aside>", "", section, flags=re.S), re.S):
                 problems.append(f"{slug}: {p[:60]}")
     assert problems == []
@@ -141,7 +141,7 @@ def test_recap_lists_are_bullets(site):
 def test_every_notable_npc_entry_is_linked_when_the_wiki_has_them(site):
     out, _ = site
     html = body(out, "depths-of-ravenloft")
-    npcs = re.search(r'<h2 id="notable-npcs">.*?</ul>', html, re.S).group(0)
+    npcs = re.search(r'<h2 id="notable-npcs"[^>]*>.*?</ul>', html, re.S).group(0)
     for slug in ("cyrus-belview", "emil", "volenta"):
         assert f'href="/wiki/{slug}/"' in npcs, slug
 

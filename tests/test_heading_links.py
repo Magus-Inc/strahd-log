@@ -14,7 +14,7 @@ LINK = re.compile(r'<a class="heading-link" href="#([^"]+)"')
 def test_heading_with_an_id_links_to_it():
     html = headings.link_headings('<main><h2 id="loot">Loot</h2></main>')
     assert LINK.findall(html) == ["loot"]
-    assert html.startswith('<main><h2 id="loot">Loot<a class="heading-link"')
+    assert html.startswith('<main><h2 id="loot" aria-labelledby="loot-name"><span id="loot-name">Loot</span><a class="heading-link"')
 
 
 def test_heading_that_names_a_section_links_to_the_section():
@@ -27,7 +27,7 @@ def test_heading_that_names_a_section_links_to_the_section():
 def test_heading_without_an_id_gets_one_that_no_other_element_uses():
     html = headings.link_headings('<main><section id="the-plan"></section><h3>The Plan</h3><h3>The Plan</h3></main>')
     assert LINK.findall(html) == ["the-plan-2", "the-plan-3"]
-    assert '<h3 id="the-plan-2">The Plan<a' in html
+    assert '<h3 id="the-plan-2" aria-labelledby="the-plan-2-name"><span id="the-plan-2-name">The Plan</span><a' in html
 
 
 def test_card_titles_scripts_and_the_header_are_left_alone():
@@ -63,7 +63,7 @@ def test_start_here_sections_are_linkable(real_build):
     links = LINK.findall(html)
     for section in START_SECTIONS:
         assert section in links, section
-    chapters = re.findall(r'<h3 id="([^"]+)">[^<]*<a class="heading-link"', html)
+    chapters = re.findall(r'<h3 id="([^"]+)"[^>]*><span id="[^"]+">[^<]*</span><a class="heading-link"', html)
     assert len(chapters) >= 6  # each story chapter can be shared too
 
 
@@ -105,7 +105,7 @@ def test_a_section_with_an_id_is_the_target_even_without_aria_labelledby():
     # The tags page: <section id="wolves"><h2>Wolves</h2>; its tag cloud links to #wolves.
     html = headings.link_headings('<main><section class="tag-section" id="wolves">\n  <h2>Wolves</h2>\n</section></main>')
     assert LINK.findall(html) == ["wolves"]
-    assert 'aria-labelledby="wolves-title-name"' in html and '<h2 id="wolves-title">' in html
+    assert 'aria-labelledby="wolves-title-name"' in html and '<h2 id="wolves-title" aria-labelledby="wolves-title-name">' in html
 
 
 def test_a_section_is_still_named_by_its_heading_words_alone():
@@ -117,9 +117,18 @@ def test_a_section_is_still_named_by_its_heading_words_alone():
     assert named == "The story so far"
 
 
+def test_a_heading_is_named_by_its_words_not_the_link():
+    # Modern Web Guidance audit (Chris, 2026-12-15): a screen reader's list of headings read
+    # "The Slides Link to this section: The Slides".
+    html = headings.link_headings("<main><h2>The Slides</h2></main>")
+    label = re.search(r'<h2[^>]*aria-labelledby="([^"]+)"', html).group(1)
+    assert re.search(rf'<span id="{label}">(.*?)</span>', html).group(1) == "The Slides"
+    assert 'aria-label="Link to this section: The Slides"' in html  # the link keeps its own name
+
+
 def test_single_quoted_ids_and_empty_headings():
     html = headings.link_headings("<main><h2 id='b'>B</h2><h3><img src=x alt=''></h3></main>")
-    assert LINK.findall(html) == ["b"] and html.count("id=") == 1
+    assert LINK.findall(html) == ["b"] and html.count("id=") == 2  # the heading and its words (b-name)
 
 
 def test_the_wiki_pages_lists_keep_the_same_address_as_sessions_are_added(real_build):

@@ -2,6 +2,9 @@
 {% import "_badges.html" as badges with context %}
 {% set section = "chronicle" %}
 {% block content %}
+    {# One h1 per page (Modern Web Guidance accessibility): the home page's is the blog's name, for screen
+       readers; the brand in the header already shows it. #}
+    <h1 class="visually-hidden">{{ site_title }}</h1>
     <section class="chronicle" aria-labelledby="chronicle-title">
       <div class="section-head">
         <h2 id="chronicle-title">The chronicle</h2>

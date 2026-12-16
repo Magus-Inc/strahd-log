@@ -44,6 +44,10 @@
   <link rel="stylesheet" href="{{ base }}style.css?v={{ css_version }}">
   <link rel="icon" href="{{ base }}favicon.svg" type="image/svg+xml">
   <link rel="alternate" type="application/atom+xml" title="{{ site_title }}" href="{{ base }}feed.xml">
+  <!-- Fetch a blog page when a reader starts to open its link (hover or touch), so it opens at once.
+       Chrome and Edge only; other browsers skip it. Prefetch only: no script on that page runs (and no
+       visit is counted) until the reader really opens it. Modern Web Guidance: improve-next-page-load-performance -->
+  <script type="speculationrules">{"prefetch": [{"where": {"and": [{"href_matches": {{ (base ~ "*") | tojson }}}, {"not": {"href_matches": {{ (base ~ "*.*") | tojson }}}}, {"not": {"selector_matches": "[download], [target]"}}]}, "eagerness": "moderate"}]}</script>
 {% if sh.published %}
 {% set posting = {"@context": "https://schema.org", "@type": "BlogPosting",
     "headline": sh_title, "description": sh_desc, "datePublished": sh.published,
@@ -73,9 +77,11 @@
     <div class="bar">
       <a class="brand" href="{{ base }}"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">{{ site_title }}</span></a>
       <a class="search-button" href="{{ base }}search/" aria-label="Search" data-search-open><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></a>
-      <input type="checkbox" id="menu-toggle" class="menu-toggle" aria-label="Show the menu">
-      <label for="menu-toggle" class="menu-button" aria-label="Menu"><span class="menu-icon" aria-hidden="true"></span></label>
         <nav class="site-nav" aria-label="Main">
+          <!-- On phones the links fold behind a menu button: a native popover (Modern Web Guidance navbar),
+               so Esc and a tap outside close it, with no script. Wider screens show the links in the bar. -->
+          <button type="button" class="menu-button" popovertarget="site-menu" aria-controls="site-menu" aria-label="Menu"><span class="menu-icon" aria-hidden="true"></span></button>
+          <div id="site-menu" class="site-menu" popover="auto">
           <a href="{{ base }}"{% if section == "chronicle" %} aria-current="page"{% endif %}>Chronicle</a>
 {% if has_start %}
           <a href="{{ base }}start/"{% if section == "start" %} aria-current="page"{% endif %}>Start here</a>
@@ -88,6 +94,7 @@
 {% if has_tags %}
           <a href="{{ base }}tags/"{% if section == "tags" %} aria-current="page"{% endif %}>Tags</a>
 {% endif %}
+          </div>
         </nav>
     </div>
   </header>

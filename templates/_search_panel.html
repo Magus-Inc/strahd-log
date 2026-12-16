@@ -52,8 +52,8 @@
       function open() {
         var page = document.getElementById("q");  // already on the search page: use its own box
         if (page) { page.focus(); page.select(); return; }
-        var menu = document.getElementById("menu-toggle");
-        if (menu) menu.checked = false;
+        var menu = document.getElementById("site-menu");  // the phone menu, if open
+        if (menu && menu.hidePopover && menu.matches(":popover-open")) menu.hidePopover();
         if (!box.open) {
           var saved = "";
           try { saved = sessionStorage.getItem(KEY) || ""; } catch (e) {}

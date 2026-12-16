@@ -29,13 +29,13 @@ def plain(text: str) -> str:
 
 
 def account(page: str) -> str:
-    start = page.index('<h2 id="malron-s-account">')
+    start = page.index('<h2 id="malron-s-account"')
     story = page[start:page.index("<!--story-end-->", start)]
     return plain(re.sub(r'<aside class="margin-note">.*?</aside>', " ", story, flags=re.S))
 
 
 def plot_points(page: str) -> list[str]:
-    m = re.search(r'<h2 id="plot-points">.*?</h2>(.*?)(?=<h2|<!--|</div>|$)', page, re.S)
+    m = re.search(r'<h2 id="plot-points"[^>]*>.*?</h2>(.*?)(?=<h2|<!--|</div>|$)', page, re.S)
     if not m:
         return []
     return [plain(li) for li in re.findall(r"<li>(.*?)</li>", m.group(1), re.S)]

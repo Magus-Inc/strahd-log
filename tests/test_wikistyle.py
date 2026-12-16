@@ -196,7 +196,7 @@ def test_zorya_reads_picture_story_stats_then_folded_notes(site):
     """The page Chris asked about: picture and facts under the title, the story once, notes folded."""
     html = page(site, "zorya")
     assert html.index('class="infobox"') < html.index("zorya-ai.jpg") < html.index('<div class="prose">') \
-        < html.index('<h2 id="malron-s-account">Malron’s Account<') < html.index("What she is") < html.index('<details class="log-notes">')
+        < html.index('<h2 id="malron-s-account"') < html.index("What she is") < html.index('<details class="log-notes">')
     assert ">First seen<" in html and ">Last seen<" in html and "Also known as" in html
     assert "Written from the session logs" not in html and ">Description<" not in html
     lede_and_body = html[html.index('<div class="prose">'):]
