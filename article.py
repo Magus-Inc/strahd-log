@@ -94,10 +94,17 @@ def add_deck(html: str, slides: list[str], pdf: str = "") -> str:
     return add_decks(html, [Deck("", "main", slides, pdf)] if slides else [])
 
 
-def deck_body(deck: Deck, labelled: bool) -> str:
+def deck_body(deck: Deck, labelled: bool, lead: bool = False) -> str:
+    """The slide strip. With lead (the first deck, above the story) the first slide fills a phone's first
+    screen, so it loads first (fetchpriority="high"), never lazily; the slides beside it wait off screen
+    (loading="lazy", fetchpriority="low"), as Modern Web Guidance's optimize-image-priority asks."""
     n = len(deck.slides)
     name = f"{deck.label} slide" if labelled else "Slide"
-    items = "".join(f'<li><img src="/{escape(src)}" alt="{escape(name)} {i} of {n}" loading="lazy" decoding="async"></li>'
+    def load(i: int) -> str:
+        if i == 1 and lead:
+            return 'fetchpriority="high"'
+        return 'loading="lazy" fetchpriority="low"' if i > 1 else 'loading="lazy"'
+    items = "".join(f'<li><img src="/{escape(src)}" alt="{escape(name)} {i} of {n}" {load(i)} decoding="async"></li>'
                     for i, src in enumerate(deck.slides, 1))
     # No slide count or hint under the strip (Chris: not needed); only the PDF link, when there is one.
     meta = f'<p class="deck-meta"><a href="/{escape(deck.pdf)}" download>Download PDF</a></p>\n' if deck.pdf else ""
@@ -112,14 +119,15 @@ def add_decks(html: str, decks: list[Deck], at: str = "above-story") -> str:
     decks = [d for d in decks if d.slides]
     if not decks:
         return html
+    lead = at == "above-story"
     if len(decks) == 1:
         block = ('<section class="deck" aria-label="Session slides">\n<h2>The Slides</h2>\n'
-                 f'{deck_body(decks[0], False)}</section>\n')
+                 f'{deck_body(decks[0], False, lead)}</section>\n')
     else:
         parts = "".join(
             f'<div class="deck" aria-label="{escape(d.label)} slides">\n<p class="deck-label">{escape(d.label)}</p>\n'
             + (f'<p class="deck-note">{escape(d.note)}</p>\n' if d.note else '')
-            + f'{deck_body(d, True)}<p class="deck-vote"><button type="button" data-vote="{escape(d.key)}" '
+            + f'{deck_body(d, True, lead and d is decks[0])}<p class="deck-vote"><button type="button" data-vote="{escape(d.key)}" '
             f'data-label="{escape(d.label)}">Vote for {escape(d.label)}</button></p>\n</div>\n' for d in decks)
         block = ('<section class="decks vote-group" aria-label="Session slides">\n<h2>The Slides</h2>\n'
                  f'<p class="deck-intro">This session has {len(decks)} slide decks. Look through them and vote for your '

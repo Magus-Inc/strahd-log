@@ -137,6 +137,11 @@
       var at = current;
       deck.classList.toggle("open", open);
       document.body.classList.toggle("deck-lock", open);
+      // Full screen shows a slide much wider than the strip, so let the browser pick a bigger copy then.
+      strip.querySelectorAll("img[sizes]").forEach(function (img) {
+        if (!img.dataset.sizes) img.dataset.sizes = img.sizes;
+        img.sizes = open ? "100vw" : img.dataset.sizes;
+      });
       go(at);
       if (open) {
         close.focus({preventScroll: true}); wake();
