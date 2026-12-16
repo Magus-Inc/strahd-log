@@ -50,3 +50,27 @@ def test_every_page_has_one_h1(real_build):
         assert main and len(re.findall(r"<h1\b", main.group(0))) == 1, path.relative_to(real_build.out)
     home = main_page(real_build)
     assert '<h1 class="visually-hidden">' in home
+
+
+def test_the_shared_script_is_one_cached_deferred_file(real_build):
+    """Fix 6: the search panel, section links, votes and picture viewer (about 26 KB) were inlined in
+    every page, so each page view downloaded them again. They are one file now, cached by the browser
+    and renamed by its fingerprint (?v=) when it changes, so a new build is picked up at once."""
+    import hashlib
+    import shutil
+    import subprocess
+    script = (real_build.out / "site.js").read_text(encoding="utf-8")
+    version = hashlib.sha256(script.encode("utf-8")).hexdigest()[:10]
+    for rel in ("index.html", "posts/the-beacon-of-argynvostholt/index.html", "wiki/argynvost/index.html",
+                "search/index.html", "map/index.html", "404.html"):
+        html = main_page(real_build, rel)
+        head = html.split("</head>", 1)[0]
+        assert f'<script src="/site.js?v={version}" defer></script>' in head, rel
+        for shared in ("ZOOMABLE", "a.heading-link", "var SearchMatch", "[data-search-open]", "[data-vote]"):
+            assert shared not in html, (rel, shared)
+    for shared in ("ZOOMABLE", "a.heading-link", "var SearchMatch", "[data-search-open]", "[data-vote]"):
+        assert shared in script, shared
+    assert "{{" not in script and "{%" not in script  # rendered, not the template
+    node = shutil.which("node")
+    if node:  # the file parses as JavaScript
+        subprocess.run([node, "--check", str(real_build.out / "site.js")], check=True, capture_output=True)

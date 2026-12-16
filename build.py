@@ -755,7 +755,14 @@ def make_env(site: Site, site_url: str, base: str) -> Environment:
     env.globals["start_party"] = site.start.party if site.start else []
     env.globals["start_fortune"] = bool(site.start and site.start.fortune)
     env.globals["start_first"] = site.posts[-1] if site.posts else None  # the first session, for the banner
+    script = site_script(env)
+    env.globals["js_version"] = hashlib.sha256(script.encode("utf-8")).hexdigest()[:10]
     return env
+
+
+def site_script(env: Environment) -> str:
+    """The site's own shared script, /site.js: templates/site.js rendered with the site's globals."""
+    return env.get_template("site.js").render()
 
 
 def tag_index(posts: list[Post]) -> dict[str, list[Post]]:
@@ -949,6 +956,7 @@ def build(content_dir: Path = ROOT / "content" / "posts", out_dir: Path = ROOT /
     if out_dir.exists():
         shutil.rmtree(out_dir)
     shutil.copytree(ROOT / "static", out_dir)
+    (out_dir / "site.js").write_text(site_script(env), encoding="utf-8")
     make_thumbnails(site.pages, site.static_dir, out_dir)
     make_card_pictures(site.posts, site.static_dir, out_dir)
     make_start_pictures(site.start, site.static_dir, out_dir)

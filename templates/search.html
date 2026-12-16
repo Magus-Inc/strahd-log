@@ -16,8 +16,9 @@
 {% endblock %}
 {% block scripts %}
   <script>
-    // SearchMatch and SearchResults come from the header's search panel (templates/_search_panel.html).
-    (function () {
+    // SearchMatch and SearchResults come from the site's shared script (templates/site.js), which is
+    // deferred: it has run by DOMContentLoaded.
+    document.addEventListener("DOMContentLoaded", function () {
       var base = {{ base | tojson }};
       var input = document.getElementById("q");
       var list = document.getElementById("results");
@@ -40,6 +41,6 @@
         run();
         input.focus();
       }).catch(function () { status.textContent = "Search could not load its index."; });
-    })();
+    });
   </script>
 {% endblock %}

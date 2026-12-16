@@ -9,6 +9,8 @@ import build
 
 ROOT = Path(build.__file__).parent
 CSS = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
+SCRIPT = (ROOT / "templates" / "site.js").read_text(encoding="utf-8")  # the site's shared script
+ZOOM = SCRIPT[SCRIPT.index("// Tap a picture to see it full size"):]  # the viewer, last in the file
 
 
 @pytest.fixture
@@ -24,13 +26,13 @@ def test_every_post_and_wiki_page_has_the_picture_viewer(site):
     for path in ("wiki/zorya", "wiki/rahadin", "posts/a-doll-for-arabelle"):
         html = read(site, path)
         assert '<dialog class="zoom"' in html, path
-        assert 'data-zoom' in html, path  # the script that opens pictures in it
+        assert re.search(r'<script src="/site\.js\?v=\w+" defer>', html), path  # the script that opens pictures in it
+    assert "ZOOMABLE" in (site / "site.js").read_text(encoding="utf-8")
 
 
 def test_the_viewer_covers_story_infobox_and_vote_pictures_but_not_slides_or_maps():
-    script = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
-    m = re.search(r'ZOOMABLE = "([^"]+)"', script)
-    assert m, "base.html names the pictures the viewer opens"
+    m = re.search(r'ZOOMABLE = "([^"]+)"', ZOOM)
+    assert m, "site.js names the pictures the viewer opens"
     selector = m.group(1)
     for part in (".prose img", ".infobox img", ".wiki-hero img"):
         assert part in selector
@@ -38,8 +40,7 @@ def test_the_viewer_covers_story_infobox_and_vote_pictures_but_not_slides_or_map
 
 
 def test_a_post_picture_still_leads_to_its_wiki_page_from_the_viewer():
-    script = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
-    assert "a.ai-picture" in script and "in the wiki" in script
+    assert "a.ai-picture" in ZOOM and "in the wiki" in ZOOM
 
 
 def test_zoomable_pictures_show_a_zoom_cursor_and_the_viewer_fills_the_screen():
@@ -58,15 +59,13 @@ def test_infobox_picture_is_full_width_on_desktop_with_the_facts_below():
 def test_the_viewer_zooms_in_with_scroll_pinch_and_tap_and_pans_by_dragging():
     """Chris, 2026-11-02: "clicking barely makes them bigger and scrolling once clicked won't zoom
     in further". The picture opens as big as the screen allows, then zooms further."""
-    script = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
-    zoom = script[script.index("<script data-zoom>"):]
-    zoom = zoom[:zoom.index("</script>")]
+    zoom = ZOOM
     assert '"wheel"' in zoom and "passive: false" in zoom      # scroll zooms instead of scrolling
     assert '"pointerdown"' in zoom and '"pointermove"' in zoom  # drag to pan, two fingers to pinch
     assert "MAX_ZOOM" in zoom and "TAP_ZOOM" in zoom            # a tap zooms in, a second tap back out
     assert "naturalWidth" in zoom  # opens fitted to the screen, even past the file's own size
     assert re.search(r"dialog\.zoom img \{[^}]*touch-action: none", CSS)  # the page doesn't pinch instead
-    assert "Scroll or pinch to zoom" in script
+    assert "Scroll or pinch to zoom" in (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
 
 
 # --- the full-size files the viewer loads (Chris, 2026-11-02: "I have the bigger res pictures") --
@@ -107,9 +106,7 @@ def test_pages_point_the_viewer_at_the_full_size_file_and_ship_it(site):
 
 
 def test_the_viewer_swaps_in_the_full_size_file_only_when_opened():
-    script = (ROOT / "templates" / "base.html").read_text(encoding="utf-8")
-    zoom = script[script.index("<script data-zoom>"):]
-    assert "dataset.full" in zoom[:zoom.index("</script>")]
+    assert "dataset.full" in ZOOM
 
 
 # The 7 player portraits from Chris's Gemini app chats; only 765x1024 copies exist so far. This list

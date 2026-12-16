@@ -148,9 +148,9 @@ def test_exact_matching_is_unchanged():
 
 
 def test_the_search_page_uses_the_shared_matcher_and_cards():
-    # One copy of the matcher and the cards, inlined by the header's search panel on every page.
+    # One copy of the matcher and the cards, in the site's shared script (site.js) that every page loads.
     page = (build.ROOT / "templates" / "search.html").read_text(encoding="utf-8")
-    panel = (build.ROOT / "templates" / "_search_panel.html").read_text(encoding="utf-8")
+    panel = (build.ROOT / "templates" / "site.js").read_text(encoding="utf-8")
     assert '{% include "_search_match.js" %}' in panel and '{% include "_search_results.js" %}' in panel
     assert "_search_match.js" not in page
     for code in (page, panel):
@@ -216,8 +216,8 @@ def test_a_card_shows_a_thumbnail_and_counts_only_two_or_more_pictures():
 @pytest.fixture(scope="module")
 def real_index(real_build) -> list[dict]:
     out = real_build.out  # built once per run (conftest.py)
-    page = (out / "search" / "index.html").read_text(encoding="utf-8")
-    assert "function search(" in page, "the built search page carries the matcher"
+    script = (out / "site.js").read_text(encoding="utf-8")
+    assert "function search(" in script, "the built shared script carries the matcher"
     return json.loads((out / "search-index.json").read_text(encoding="utf-8"))
 
 

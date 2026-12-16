@@ -131,7 +131,7 @@ def test_build_writes_map_page_and_post_maps(tmp_path):
     assert all(f'data-zoom="{z}"' in page_html for z in ("in", "out", "reset"))
     assert 'id="map-hint"' not in page_html and "Ctrl + scroll" not in page_html
     assert '"wheel"' in page_html and "zoomAt" in page_html and '"dblclick"' in page_html
-    assert "<script src=" not in page_html
+    assert re.findall(r'<script\b[^>]*\bsrc="([^"?]+)', page_html) == ["/strahd-log/site.js"]  # our own code, no library
     # Session markers are drawn last, over the place names, so a label never hides a number.
     assert page_html.index('class="pins"') < page_html.index('class="labels"') < page_html.index('class="markers"')
     # Names, pins and markers shrink about their own point in map units; fill-box put names in the
@@ -179,7 +179,7 @@ def test_build_writes_map_page_and_post_maps(tmp_path):
     for html in (page_html, second, inn):
         assert html.count('class="map-zoom"') == 1 and all(f'data-zoom="{z}"' in html for z in ("in", "out", "reset"))
         assert html.count("function zoomAt(") == 1 and '"pointerdown"' in html and '"dblclick"' in html
-        assert "<script src=" not in html
+        assert re.findall(r'<script\b[^>]*\bsrc="([^"?]+)', html) == ["/strahd-log/site.js"]
     # Small maps sit in the middle of a post, so a plain scroll wheel keeps scrolling the page there;
     # only a trackpad pinch (a wheel with Ctrl) zooms them. The map page zooms with the plain wheel.
     assert 'data-wheel="zoom"' in page_html and 'data-wheel="zoom"' not in second + inn

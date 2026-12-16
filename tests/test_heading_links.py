@@ -93,8 +93,8 @@ def test_post_sections_link_to_themselves(real_build):
 
 
 def test_tapping_a_heading_link_copies_the_address():
-    base = (build.ROOT / "templates" / "base.html").read_text(encoding="utf-8")
-    assert "a.heading-link" in base and "clipboard" in base
+    script = (build.ROOT / "templates" / "site.js").read_text(encoding="utf-8")
+    assert "a.heading-link" in script and "clipboard" in script
     css = (build.ROOT / "static" / "style.css").read_text(encoding="utf-8")
     assert ".heading-link" in css
 

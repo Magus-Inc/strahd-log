@@ -46,9 +46,11 @@ def test_every_page_has_a_search_button_that_works_without_the_script(site):
 
 
 def test_every_page_carries_one_search_panel_and_one_matcher(site):
+    script = (site / "site.js").read_text(encoding="utf-8")
+    assert script.count("var SearchMatch =") == 1 and script.count("var SearchResults =") == 1
     for name, html in pages(site):
         assert html.count('<dialog class="search-panel"') == 1, name
-        assert html.count("var SearchMatch =") == 1 and html.count("var SearchResults =") == 1, name
+        assert html.count('<script src="/site.js?v=') == 1 and "var SearchMatch =" not in html, name
         panel = re.search(r'<dialog class="search-panel".*?</dialog>', html, re.S).group(0)
         # Without the script, Enter in the panel still searches on the search page.
         assert '<form class="search-panel-bar" action="/search/" method="get" role="search">' in panel
@@ -58,7 +60,7 @@ def test_every_page_carries_one_search_panel_and_one_matcher(site):
 def test_the_panel_fetches_the_index_in_one_place():
     """search-index.json is over half a megabyte: only load() fetches it, and the browser test below checks
     that reading a post does not call it."""
-    own = (TEMPLATES / "_search_panel.html").read_text(encoding="utf-8").split("{% endfilter %}")[1]
+    own = (TEMPLATES / "site.js").read_text(encoding="utf-8")
     assert own.count("fetch(") == 1 and 'fetch(base + "search-index.json")' in own
 
 
@@ -72,11 +74,12 @@ def test_phones_show_the_magnifier_and_drop_search_from_the_menu():
 
 
 def test_the_search_page_waits_for_the_shared_script():
-    """search.html's script needs SearchMatch and SearchResults, which the panel defines: it must run after it."""
+    """search.html's script needs SearchMatch and SearchResults from site.js, which is deferred: the page's
+    own script waits for DOMContentLoaded, which comes after deferred scripts have run."""
     base = (TEMPLATES / "base.html").read_text(encoding="utf-8")
-    assert base.index('{% include "_search_panel.html" %}') < base.index("{% block scripts %}")
+    assert re.search(r'<script src="\{\{ base \}\}site\.js\?v=\{\{ js_version \}\}" defer></script>', base)
     page = (TEMPLATES / "search.html").read_text(encoding="utf-8")
-    assert page.index("{% block scripts %}") < page.index("SearchMatch.search(")
+    assert page.index('document.addEventListener("DOMContentLoaded"') < page.index("SearchMatch.search(")
 
 
 # --- in a real browser ----------------------------------------------------------------------------
