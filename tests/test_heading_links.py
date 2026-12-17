@@ -142,3 +142,14 @@ def test_the_icon_is_bright_enough_to_see_on_a_phone():
     css = (build.ROOT / "static" / "style.css").read_text(encoding="utf-8")
     rule = re.search(r"\.heading-link \{([^}]*)\}", css).group(1)
     assert float(re.search(r"opacity: ([\d.]+)", rule).group(1)) >= 0.75
+
+
+def test_the_span_that_names_a_heading_never_reuses_an_id():
+    # Found in review (2026-12-17): "Loot" named by #loot-name, and a heading "Loot Name" with id loot-name.
+    for page in ('<main><h2>Loot</h2><h2>Loot Name</h2></main>', '<main><h2>Loot Name</h2><h2>Loot</h2></main>',
+                 '<main><p id="loot-name">x</p><h2>Loot</h2></main>'):
+        html = headings.link_headings(page)
+        ids = re.findall(r'\sid="([^"]+)"', html)
+        assert len(ids) == len(set(ids)), html
+        for label in re.findall(r'aria-labelledby="([^"]+)"', html):
+            assert f'<span id="{label}">' in html

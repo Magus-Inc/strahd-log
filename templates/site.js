@@ -102,6 +102,16 @@ document.querySelectorAll("a.heading-link").forEach(function (a) {
   });
 });
 
+// The phone menu is a popover (base.html). If the window widens past the phone layout while it is
+// open (a tablet turned sideways), close it: the wide layout shows the links in the header bar.
+(function () {
+  var menu = document.getElementById("site-menu"), wide = window.matchMedia && matchMedia("(min-width: 720px)");
+  if (!menu || !menu.hidePopover || !wide || !wide.addEventListener) return;
+  wide.addEventListener("change", function (e) {
+    if (e.matches && menu.matches(":popover-open")) menu.hidePopover();
+  });
+})();
+
 // Votes: slide decks and pairs of AI pictures. Each vote is a GoatCounter event (no cookies, no login),
 // counted under /vote/<page>/<choice> on the dashboard. The browser remembers its own vote so the
 // buttons stay thanked on a return visit.
@@ -169,7 +179,7 @@ document.querySelectorAll(".vote-group").forEach(function (group, n) {
     s = 1; tx = 0; ty = 0; draw();
     big.style.width = big.style.height = "";
     big.onload = fit;
-    big.src = img.currentSrc || img.src; big.alt = img.alt;
+    big.src = img.src; big.alt = img.alt;  // the original, not the smaller srcset copy the page shows
     note.textContent = img.alt || "";
     var link = img.closest("a.ai-picture");
     if (link) {

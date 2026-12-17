@@ -80,14 +80,19 @@ def link_headings(page: str) -> str:
                 anchor, n = f"{base}-{n}", n + 1
             used.add(anchor)
             attrs = f'{attrs} id="{anchor}"'
+        name = f"{anchor}-name"  # the span around the heading's words; unique like the heading's own id
+        n = 2
+        while name in used:
+            name, n = f"{anchor}-name-{n}", n + 1
+        used.add(name)
         target = sections.get(anchor, anchor)
         if target != anchor:  # the section is named by the heading's words alone, not the link's label too
-            renamed[anchor] = f"{anchor}-name"
+            renamed[anchor] = name
         # So is the heading (Modern Web Guidance audit, Chris 2026-12-15): screen readers list it as
         # "Loot", not "Loot Link to this section: Loot".
-        inner = f'<span id="{anchor}-name">{inner}</span>'
+        inner = f'<span id="{name}">{inner}</span>'
         if "aria-labelledby=" not in attrs:
-            attrs = f'{attrs} aria-labelledby="{anchor}-name"'
+            attrs = f'{attrs} aria-labelledby="{name}"'
         label = htmllib.escape(f"Link to this section: {text}")
         return (f'<h{level}{attrs}>{inner}<a class="heading-link" href="#{target}" aria-label="{label}">'
                 f"{ICON}</a></h{level}>")

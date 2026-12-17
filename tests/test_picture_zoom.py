@@ -138,3 +138,8 @@ def test_hovering_a_picture_shows_its_description(site):
         for img in imgs:
             alt = re.search(r'\balt="([^"]*)"', img).group(1)
             assert f'title="{alt}"' in img, (path, img)
+
+
+def test_the_viewer_opens_the_original_not_the_smaller_copy_the_page_shows():
+    # Pages show 800/1200px copies in a srcset; the viewer starts from the picture's own file.
+    assert "big.src = img.src;" in ZOOM and "currentSrc" not in ZOOM

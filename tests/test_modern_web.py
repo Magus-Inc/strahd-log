@@ -74,3 +74,10 @@ def test_the_shared_script_is_one_cached_deferred_file(real_build):
     node = shutil.which("node")
     if node:  # the file parses as JavaScript
         subprocess.run([node, "--check", str(real_build.out / "site.js")], check=True, capture_output=True)
+
+
+def test_the_phone_menu_closes_when_the_window_widens():
+    script = (ROOT / "templates" / "site.js").read_text(encoding="utf-8")
+    css = (ROOT / "static" / "style.css").read_text(encoding="utf-8")
+    assert 'matchMedia("(min-width: 720px)")' in script and "hidePopover()" in script
+    assert "@media (max-width: 719px)" in css  # the phone layout that the script's width mirrors
