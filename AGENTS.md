@@ -25,6 +25,10 @@
   sha256 and why. `tests/test_vendor.py` enforces this, and a monthly workflow opens an issue when
   osv.dev reports a security problem in a listed version (or a pinned Python package). Every page
   must stay readable on a phone, even if a script fails.
+- Shared script (Modern Web Guidance audit, Chris picked it 2026-12-15): code every page runs (search
+  panel, section links, votes, picture viewer) lives in `templates/site.js`, which the build renders
+  once to `/site.js`; `base.html` loads it with `defer` and a `?v=` fingerprint, so browsers cache it.
+  Page-only code stays in its own template; a page script that needs site.js waits for DOMContentLoaded.
 - Libraries, JS or Python (Chris, 2026-11-03): before adding one, also weigh how well it is kept up,
   and write it down in its entry (`data/vendor.yaml`, or `data/python-libraries.yaml` for every
   package in `requirements*.txt`): first and last release, weekly downloads (how popular it is),
@@ -125,11 +129,16 @@
   pictures). The build makes them; never commit or link a hand-made small copy. Home cards use
   `images/cards/` (`make_card_pictures`), wiki list cards and faces `images/thumbs/` (`make_thumbnails`),
   Start here `images/small/` (`make_start_pictures`: 400px portraits, 800/1100px chapter pictures in a
-  `srcset`, the castle at 1100px). Wiki articles and session logs keep the full-size pictures. A new
+  `srcset`, the castle at 1100px). Wiki articles and session logs keep the full-size pictures as their
+  `src`; `pictures.py` adds width and height, 800/1200px WebP copies in a `srcset` (Chris, 2026-12-15),
+  `fetchpriority="high"` on the top picture and `loading="lazy"` below it. A new
   page with a grid of pictures goes in `GRID_PAGES` in `tests/test_picture_weight.py` and gets small
   copies the same way; that test fails when a grid page loads a full-size picture or one over 100 KB,
   or when any other page that is not an article shows more than 6 pictures.
 - Section links (Chris, 2026-11-04): every h2 and h3 in a page's `<main>` gets a link icon to its own
   section (`headings.py`, run by `build.write` on every page), pointing at the `<section>` it labels
   when there is one (/start/#story). Tapping it copies the address. Don't hand-add heading links.
+  The heading's words sit in a span that names it (aria-labelledby), so screen readers don't add the
+  link's label to the heading's name (2026-12-16); tests that look for a heading should match
+  `<h2 id="x"` and allow more attributes after it.
   `tests/test_heading_links.py` checks it.

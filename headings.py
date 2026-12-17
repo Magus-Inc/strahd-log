@@ -4,8 +4,8 @@
 `link_headings` runs on every page the build writes. Each h2 and h3 in <main> gets an id if it has
 none, and a small link icon after its words that points at its section: the <section> it labels when
 there is one (the home page's buttons already go to /start/#story, not #story-title), else the heading.
-Such a section is then named by a span around the heading's words, so screen readers don't read the
-link's label as part of the section's name.
+The heading, and such a section, are then named by a span around the heading's words
+(aria-labelledby), so screen readers don't read the link's label as part of their names.
 Headings that are links themselves (cards, the map's place title) and anything in a <script> are left
 alone. A small script in base.html copies the address when the icon is tapped; without it the link
 still works and the address bar shows it.
@@ -80,10 +80,19 @@ def link_headings(page: str) -> str:
                 anchor, n = f"{base}-{n}", n + 1
             used.add(anchor)
             attrs = f'{attrs} id="{anchor}"'
+        name = f"{anchor}-name"  # the span around the heading's words; unique like the heading's own id
+        n = 2
+        while name in used:
+            name, n = f"{anchor}-name-{n}", n + 1
+        used.add(name)
         target = sections.get(anchor, anchor)
         if target != anchor:  # the section is named by the heading's words alone, not the link's label too
-            renamed[anchor] = f"{anchor}-name"
-            inner = f'<span id="{anchor}-name">{inner}</span>'
+            renamed[anchor] = name
+        # So is the heading (Modern Web Guidance audit, Chris 2026-12-15): screen readers list it as
+        # "Loot", not "Loot Link to this section: Loot".
+        inner = f'<span id="{name}">{inner}</span>'
+        if "aria-labelledby=" not in attrs:
+            attrs = f'{attrs} aria-labelledby="{name}"'
         label = htmllib.escape(f"Link to this section: {text}")
         return (f'<h{level}{attrs}>{inner}<a class="heading-link" href="#{target}" aria-label="{label}">'
                 f"{ICON}</a></h{level}>")

@@ -126,13 +126,14 @@ def test_outside_tells_our_files_from_other_sites():
 
 def test_the_site_loads_no_script_style_or_font_from_another_site(site):
     found = []
+    own_script = (site / "site.js").read_text(encoding="utf-8")  # the site's own shared script
     for page in site.rglob("*.html"):
         html = page.read_text(encoding="utf-8")
         for tag in re.findall(r"<(?:script|link|iframe)\b[^>]*>", html, flags=re.I):
             for url in re.findall(r'\b(?:src|href)\s*=\s*["\']?([^"\'\s>]+)', tag, flags=re.I):
                 if outside(url) and not re.search(r'rel=["\']?(?:canonical|alternate)', tag):
                     found.append(f"{page.relative_to(site).as_posix()}: {tag}")
-        for code in re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.S | re.I):
+        for code in re.findall(r"<script\b[^>]*>(.*?)</script>", html, flags=re.S | re.I) + [own_script]:
             # Code a script pulls in itself (ES imports, workers, fetch): fine from our site, never from another.
             for url in re.findall(r"""(?:\bimport\s*\(\s*|\bfrom\s+|\bimport\s+|importScripts\(\s*|\bfetch\(\s*|\.src\s*=\s*)['"`]([^'"`]+)""", code):
                 if outside(url):
@@ -145,9 +146,12 @@ def test_the_site_loads_no_script_style_or_font_from_another_site(site):
 
 
 def test_every_script_file_the_site_loads_is_a_listed_library(site):
+    """Apart from the site's own shared script, /site.js (templates/site.js), built from our own code."""
     listed = {e["file"] for e in vendor_check.entries(ROOT)}
     for page in site.rglob("*.html"):
         for src in re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', page.read_text(encoding="utf-8")):
+            if re.fullmatch(r"/site\.js\?v=[0-9a-f]{10}", src):
+                continue
             name = src.split("?")[0].rstrip("/").split("/")[-1]
             assert "/vendor/" in src and name in listed, (page.relative_to(site).as_posix(), src)
 

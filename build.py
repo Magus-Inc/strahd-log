@@ -32,6 +32,7 @@ import yaml
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 import article
+import pictures
 import barovia_map
 import headings
 import poststyle
@@ -578,9 +579,14 @@ def build_feed(posts: list[Post], root: str, limit: int = 20) -> str:
     return '<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(feed, encoding="unicode") + "\n"
 
 
+PICTURES: pictures.Site | None = None  # set by build() once the site's pictures are in place
+
+
 def write(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     if path.suffix == ".html":
+        if PICTURES is not None:
+            text = pictures.improve(text, PICTURES)
         text = headings.link_headings(text)
     path.write_text(text, encoding="utf-8", newline="\n")
 
@@ -749,7 +755,14 @@ def make_env(site: Site, site_url: str, base: str) -> Environment:
     env.globals["start_party"] = site.start.party if site.start else []
     env.globals["start_fortune"] = bool(site.start and site.start.fortune)
     env.globals["start_first"] = site.posts[-1] if site.posts else None  # the first session, for the banner
+    script = site_script(env)
+    env.globals["js_version"] = hashlib.sha256(script.encode("utf-8")).hexdigest()[:10]
     return env
+
+
+def site_script(env: Environment) -> str:
+    """The site's own shared script, /site.js: templates/site.js rendered with the site's globals."""
+    return env.get_template("site.js").render()
 
 
 def tag_index(posts: list[Post]) -> dict[str, list[Post]]:
@@ -943,15 +956,21 @@ def build(content_dir: Path = ROOT / "content" / "posts", out_dir: Path = ROOT /
     if out_dir.exists():
         shutil.rmtree(out_dir)
     shutil.copytree(ROOT / "static", out_dir)
+    (out_dir / "site.js").write_text(site_script(env), encoding="utf-8")
     make_thumbnails(site.pages, site.static_dir, out_dir)
     make_card_pictures(site.posts, site.static_dir, out_dir)
     make_start_pictures(site.start, site.static_dir, out_dir)
     shares = share_cards(site.posts, site.pages, site.static_dir, out_dir)
     env.globals.update(site_card=shares.pop(None), card_size=(share.CARD_W, share.CARD_H))
-    write_posts(site, env, out_dir, shares, base)
-    write_wiki(site, env, out_dir, shares, base)
-    write_map(site, env, out_dir)
-    write_extras(site, env, out_dir, site_url, base)
+    global PICTURES
+    PICTURES = pictures.Site(out_dir, base)
+    try:
+        write_posts(site, env, out_dir, shares, base)
+        write_wiki(site, env, out_dir, shares, base)
+        write_map(site, env, out_dir)
+        write_extras(site, env, out_dir, site_url, base)
+    finally:
+        PICTURES = None
     return site.posts
 
 

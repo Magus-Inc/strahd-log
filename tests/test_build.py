@@ -75,7 +75,7 @@ def test_build_writes_pages_feed_and_links(content, tmp_path):
     assert 'href="/posts/second/"' in newest and "Next &rarr;" not in newest
 
     first = (out / "posts" / "first" / "index.html").read_text(encoding="utf-8")
-    assert '<h2 id="arrival">Arrival<a class="heading-link" href="#arrival"' in first and "<blockquote>" in first and "<table>" in first
+    assert '<h2 id="arrival" aria-labelledby="arrival-name"><span id="arrival-name">Arrival</span><a class="heading-link" href="#arrival"' in first and "<blockquote>" in first and "<table>" in first
 
     tags = (out / "tags" / "index.html").read_text(encoding="utf-8")
     assert 'id="barovia"' in tags and 'id="wolves"' in tags
@@ -401,7 +401,8 @@ def test_read_and_vote_events_also_go_to_google_analytics(content, tmp_path, mon
     html = (out / "posts" / "third" / "index.html").read_text(encoding="utf-8")
     reading = html.split("// Reading:")[1].split("</script>")[0]
     assert '"/read" + path' in reading and 'gtag("event", "read_" + step' in reading
-    assert 'gtag("event", "vote"' in html and '"/vote" + path' in html
+    script = (out / "site.js").read_text(encoding="utf-8")  # votes live in the shared script
+    assert 'gtag("event", "vote"' in script and '"/vote" + path' in script
 
 
 def test_sitemap_lists_every_page_worth_finding(content, tmp_path):
@@ -591,8 +592,9 @@ def test_vote_buttons_count_through_goatcounter_without_cookies(content, tmp_pat
     build.build(content, out, site_url="https://log.example", slides_static=static)
     html = (out / "posts" / "third" / "index.html").read_text(encoding="utf-8")
     assert html.count('data-vote="') == 2
-    assert "goatcounter.com/count" in html and "e=true" in html and '"/vote" + path' in html
-    assert "document.cookie" not in html
+    script = (out / "site.js").read_text(encoding="utf-8")  # votes live in the shared script
+    assert "https://owlbear.goatcounter.com/count?e=true" in script and '"/vote" + path' in script
+    assert "document.cookie" not in html + script
     single = (out / "posts" / "second" / "index.html").read_text(encoding="utf-8")
     assert 'data-vote="' not in single
 
