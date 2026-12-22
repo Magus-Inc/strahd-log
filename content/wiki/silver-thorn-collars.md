@@ -13,7 +13,7 @@ sources:
 
 *Written from the session logs, in Malron's words.*
 
-Collars of silver thorn made by Baba Lysaga. They keep the wearer from turning into a wolf. We found Ilya and Zuleika wearing them as prisoners in the [werewolf den](/wiki/lake-baratok-cave/) ([Blood and Oaths Under Moonlight](/posts/blood-and-oaths-under-moonligh/)). Forcing one open drives thorns into the wearer's neck, enough to kill a prisoner as worn down as Emil was, and Volenta held the key ([Depths of Ravenloft](/posts/depths-of-ravenloft/)). We took the key from Volenta's body and opened them ([The Fall of Volenta Popofsky](/posts/the-fall-of-volenta-popofsky/)).
+Collars of silver thorn made by Baba Lysaga. They keep the wearer from turning into a wolf. We found Ilya and Zuleika wearing them as prisoners in the [werewolf den](/wiki/lake-baratok-cave/) ([Blood and Oaths Under Moonlight](/posts/blood-and-oaths-under-moonligh/)). Forcing one open drives thorns into the wearer's neck, and we feared that would kill Emil, worn down as he was. Volenta held the key ([Depths of Ravenloft](/posts/depths-of-ravenloft/)). We took the key from Volenta's body and opened them ([The Fall of Volenta Popofsky](/posts/the-fall-of-volenta-popofsky/)).
 
 ## What it does
 
@@ -27,5 +27,5 @@ Collars of silver thorn made by Baba Lysaga. They keep the wearer from turning i
 *Compiled from the session posts. Each line links to the session it comes from.*
 
 * Worn by Ilya and Zuleika. ([Blood and Oaths Under Moonlight](/posts/blood-and-oaths-under-moonligh/))
-* Forcing it open deals lethal damage; Volenta held the key. ([Depths of Ravenloft](/posts/depths-of-ravenloft/))
+* Forcing it open deals 31 piercing damage to the wearer; Volenta held the key. ([Depths of Ravenloft](/posts/depths-of-ravenloft/))
 * Unlocked with the key from Volenta's body. ([The Fall of Volenta Popofsky](/posts/the-fall-of-volenta-popofsky/))

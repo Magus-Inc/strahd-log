@@ -5,7 +5,6 @@ summary: A flint and steel that makes smokeless fire.
 source: Compiled from the adventure log, with a description written for the site
 sources:
 - notes-qzj476
-- https://www.strahdreloaded.com/
 ---
 
 ## Description

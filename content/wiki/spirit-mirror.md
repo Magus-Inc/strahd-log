@@ -5,7 +5,6 @@ summary: A hand mirror for seeing into the ethereal realm.
 source: Compiled from the adventure log, with a description written for the site
 sources:
 - notes-sh6fu8
-- https://www.strahdreloaded.com/
 ---
 
 ## Description

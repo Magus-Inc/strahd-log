@@ -27,7 +27,7 @@ Strahd's black carriage carried a puzzle chest. We solved its riddle of animal t
 
 * It works as a bag of holding, but only when it's opened by solving its puzzle.
 * The box is 1 foot across and 6 inches deep, and it holds up to 500 pounds.
-* You can't force in something too big to fit.
+* You can't force in something too big to fit, but the space inside is large enough to hold Argynvost's skull.
 
 *Standard rules for a bag of holding; they may differ at our table.*
 

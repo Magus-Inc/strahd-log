@@ -14,7 +14,6 @@ CAVEAT = "may differ at our table"
 # page: (bullets above the caveat, words the table's own rules must keep, words the book's rules must
 # keep, hidden sources the section came from)
 WIKIDOT = "https://dnd5e.wikidot.com/"
-GUIDE = "https://www.strahdreloaded.com/"
 ITEMS = {
     "cloak-of-elvenkind": (0, (), ("attunement", "hood up", "advantage on Dexterity (Stealth)", "have disadvantage"),
                            (WIKIDOT + "wondrous-items:cloak-of-elvenkind",)),
@@ -26,15 +25,15 @@ ITEMS = {
     "moontouched-rapier": (2, ("+1 to attack and damage rolls", "glows faintly"),
                            ("bright light for 15 feet and dim light for 15 feet more",),
                            ("notes-c2lopb", WIKIDOT + "wondrous-items:moon-touched-sword")),
-    "chest-of-holding": (3, ("solving its puzzle", "500 pounds", "can't force in"),
+    "chest-of-holding": (3, ("solving its puzzle", "500 pounds", "can't force in", "large enough to hold Argynvost's skull"),
                          ("64 cubic feet", "10 minutes", "within 10 feet to a random place on the Astral Plane"),
                          ("notes-f9x2i1", "transcript-529b59", "transcript-0go74y")),
     "gray-stones": (2, ("Crush it as an action", "Each stone works once", "must have seen it before"),
                     ("1,000 feet", "within 30 feet", "10 minutes", "lead"), ("notes-g74ycc", "transcript-529b59")),
     "wondrous-flint-and-steel": (2, ("no smoke",), ("bright light for 10 feet", "within 30 feet", "command word"),
-                                 ("notes-qzj476", GUIDE)),
+                                 ("notes-qzj476",)),
     "spirit-mirror": (1, ("hand mirror", "ethereal realm"), ("out to 60 feet", "Once a day"),
-                      ("notes-sh6fu8", GUIDE)),
+                      ("notes-sh6fu8",)),
     "gleaming-half-plate": (0, (), ("15 plus your Dexterity modifier, up to +2", "isn't settled"), (WIKIDOT + "armor",)),
     "silver-thorn-collars": (3, ("drives thorns into the wearer's neck for 31 piercing damage, no matter what",
                                  "The one trying must also make a Dexterity save or take 31", "thieves' tools"),
@@ -43,6 +42,7 @@ ITEMS = {
                               ("within 30 feet", "DC 13 Dexterity", "4d6", "three breaths or 1 hour"),
                               ("transcript-tegn0i", WIKIDOT + "wondrous-items:potion-of-fire-breath")),
     "silvered-1-shortsword": (2, ("+1 to attack and damage rolls", "is silvered"), (), ("notes-rzo4u0",)),
+    "izek-s-arm": (2, ("hurls a flame", "volley of fire", "isn't settled"), (), ("notes-7xthjf",)),
     "telescope": (1, ("around corners",), (), ("notes-a6x5dv",)),
 }
 
@@ -78,3 +78,9 @@ def test_item_rules_have_a_hidden_source(slug):
 def test_half_plate_does_not_guess_its_magic():
     _, rules = _page("gleaming-half-plate")
     assert "we don't know that this is the same" in rules
+
+
+def test_no_page_calls_the_collars_lethal():
+    """The DM read 31 piercing damage (3/10/2026); "kills the wearer" was the table's guess."""
+    page = (WIKI / "silver-thorn-collars.md").read_text(encoding="utf-8")
+    assert "lethal" not in page and "would kill the wearer" not in page
