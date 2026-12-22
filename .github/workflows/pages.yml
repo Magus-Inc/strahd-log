@@ -27,8 +27,15 @@ on:
 permissions:
   contents: read
 
+# One publish at a time, the newest wins. A run whose build job will be skipped (a fork's pull request)
+# gets a group of its own, or it would cancel a publish of main and put nothing in its place. Keep the
+# condition the same as the build job's `if` (tests/test_pr_previews.py checks).
 concurrency:
-  group: pages
+  group: >-
+    ${{ (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.event == 'pull_request' &&
+    github.event.workflow_run.head_repository.full_name == github.repository))
+    && 'pages' || format('pages-skipped-{0}', github.run_id) }}
   cancel-in-progress: true
 
 jobs:

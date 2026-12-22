@@ -220,3 +220,13 @@ def test_the_workflow_that_starts_a_preview_exists_and_runs_on_pull_requests():
     checks = yaml.safe_load((ROOT / ".github" / "workflows" / "checks.yml").read_text(encoding="utf-8"))
     assert checks["name"] in workflow()["on"]["workflow_run"]["workflows"]
     assert "pull_request" in checks.get(True, checks.get("on"))
+
+
+def test_a_run_that_will_be_skipped_cannot_cancel_a_publish():
+    """A fork's pull request starts this workflow too. Its build is skipped, so if it shared the
+    publishing group it would cancel a running publish of main and put nothing in its place."""
+    flow = workflow()
+    publishes = " ".join(flow["jobs"]["build"]["if"].split())
+    group = " ".join(flow["concurrency"]["group"].split())
+    assert group == f"${{{{ ({publishes}) && 'pages' || format('pages-skipped-{{0}}', github.run_id) }}}}"
+    assert flow["concurrency"]["cancel-in-progress"] is True
