@@ -174,8 +174,10 @@ since their code would run with the repository's token.
 
 `tools/pr_previews.py` does the work. Previews carry a red "Preview of pull request #N" banner and a
 `noindex` tag, `robots.txt` blocks `/pr-preview/`, and they are built without `GOATCOUNTER` or
-`GOOGLE_ANALYTICS`, so search engines and page-view counts skip them. The workflow uses `pull_request_target`, which runs
-the copy of `pages.yml` on `main`; changes to the workflow itself only take effect once merged.
+`GOOGLE_ANALYTICS`, so search engines and page-view counts skip them. A pull request starts the Checks
+workflow, which starts `pages.yml` (`workflow_run`), always the copy on `main`; changes to the workflow
+itself only take effect once merged. (GitHub blocks `pull_request_target`, which this used before, in
+public repositories since 2026-12-02.)
 
 ## Page views
 

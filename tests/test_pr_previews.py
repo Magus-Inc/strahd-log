@@ -35,7 +35,6 @@ def test_only_branches_of_this_repository_get_previews():
     pulls = [{"number": 9, "isCrossRepository": False}, {"number": 3, "isCrossRepository": True},
              {"number": 5, "isCrossRepository": False}, {"number": 7}]
     assert [p["number"] for p in pr_previews.previewable(pulls)] == [5, 9]
-    assert [p["number"] for p in pr_previews.previewable(pulls, skip=9)] == [5]
 
 
 def test_preview_build_never_sees_the_token_or_the_counter():
@@ -141,7 +140,7 @@ def test_build_previews_builds_each_pull_request_and_survives_a_broken_one(repo_
 
 
 def test_every_preview_built_or_failed_gets_its_comment_whatever_triggered_the_run():
-    env = {"NUMBER": "", "CLOSED": "false", "ORIGIN": "https://owlbear.dicelore.quest", "BASE_PATH": "",
+    env = {"ORIGIN": "https://owlbear.dicelore.quest", "BASE_PATH": "",
            "RUN_URL": "https://github.com/x/runs/1",
            "RESULTS": '{"built": [62, 64], "failed": [65], "shas": {"62": "abcdef1234", "64": "1234567890"}}'}
     comments = dict(pr_previews.comments_from_env(env))
@@ -152,13 +151,8 @@ def test_every_preview_built_or_failed_gets_its_comment_whatever_triggered_the_r
     assert "the build failed" in comments[65] and "runs/1" in comments[65]
 
 
-def test_a_closing_pull_request_is_told_its_preview_is_gone():
-    comments = dict(pr_previews.comments_from_env({
-        "NUMBER": "63", "CLOSED": "true", "RESULTS": '{"built": [62], "failed": [], "shas": {}}',
-        "ORIGIN": "https://owlbear.dicelore.quest", "BASE_PATH": ""}))
-    assert sorted(comments) == [62, 63]
-    assert "removed now that this pull request is closed" in comments[63]
-    assert pr_previews.comments_from_env({"NUMBER": "", "CLOSED": "false", "RESULTS": ""}) == []
+def test_no_previews_means_no_comments():
+    assert pr_previews.comments_from_env({"RESULTS": ""}) == []
 
 
 def test_unchanged_comment_is_left_alone(monkeypatch):
@@ -185,13 +179,16 @@ def workflow() -> dict:
 def test_workflow_deploys_main_and_previews_from_main_only():
     flow = workflow()
     assert flow["on"]["push"]["branches"] == ["main"]
-    assert set(flow["on"]["pull_request_target"]["types"]) == {"opened", "reopened", "synchronize", "closed"}
-    assert "pull_request" not in flow["on"]
+    # GitHub blocks pull_request_target in public repositories since 2026-12-02 (every run ended in
+    # startup_failure), and a plain pull_request run can't deploy: github-pages only accepts main.
+    assert not {"pull_request", "pull_request_target"} & set(flow["on"])
+    assert flow["on"]["workflow_run"] == {"workflows": ["Checks"], "types": ["requested"], "branches-ignore": ["main"]}
     jobs = flow["jobs"]
     assert flow["permissions"] == {"contents": "read"}
     # The job that runs pull request code can only read, and never for a fork.
     assert jobs["build"]["permissions"] == {"contents": "read", "pull-requests": "read"}
-    assert "head.repo.full_name == github.repository" in jobs["build"]["if"]
+    assert "workflow_run.head_repository.full_name == github.repository" in jobs["build"]["if"]
+    assert "workflow_run.event == 'pull_request'" in jobs["build"]["if"]
     for job in ("build", "comment"):
         checkout = jobs[job]["steps"][0]
         assert checkout["uses"].startswith("actions/checkout@")
@@ -214,5 +211,12 @@ def test_workflow_deploys_main_and_previews_from_main_only():
 
 def test_workflow_comment_step_passes_what_the_script_reads():
     env = workflow()["jobs"]["comment"]["steps"][-1]["env"]
-    assert {"GH_TOKEN", "NUMBER", "RESULTS", "CLOSED", "ORIGIN", "BASE_PATH", "SHA", "RUN_URL"} <= set(env)
+    assert set(env) == {"GH_TOKEN", "RESULTS", "ORIGIN", "BASE_PATH", "RUN_URL"}
     assert env["RESULTS"] == "${{ needs.build.outputs.results }}"
+
+
+def test_the_workflow_that_starts_a_preview_exists_and_runs_on_pull_requests():
+    """pages.yml waits for a workflow by its name: renaming Checks would stop every preview silently."""
+    checks = yaml.safe_load((ROOT / ".github" / "workflows" / "checks.yml").read_text(encoding="utf-8"))
+    assert checks["name"] in workflow()["on"]["workflow_run"]["workflows"]
+    assert "pull_request" in checks.get(True, checks.get("on"))
