@@ -16,7 +16,7 @@ Izek's own battleaxe, edged with silver. We took it from his body after the figh
 ## What it does
 
 * A +2 magic battleaxe: +2 to attack and damage rolls made with it.
-* Its silvered edge counts as silver against creatures that only silver can harm, such as werewolves.
+* Its edge is silvered, which hurts creatures such as werewolves that ordinary weapons can't.
 
 <!-- from-the-log -->
 ## From the adventure log
