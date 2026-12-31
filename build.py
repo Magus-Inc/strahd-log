@@ -46,6 +46,8 @@ import wikistyle
 ROOT = Path(__file__).resolve().parent
 SITE_TITLE = "Curse of Strahd: The Owlbear Chronicles"
 SITE_SUBTITLE = "An adventure log from the mists of Barovia"
+SHORT_SITE_TITLE = "Owlbear Chronicles"  # after a page title too long for the whole name
+TITLE_LIMIT = 70  # search engines want a <title> under this many characters (Bing site scan)
 # The publish workflow sets URL to the site's address.
 DEFAULT_SITE_URL = "http://localhost:8000"
 # Where the site lives under its host: "/" on owlbear.dicelore.quest and locally, "/strahd-log/" on
@@ -734,6 +736,16 @@ def prepare(content_dir: Path = ROOT / "content" / "posts", wiki_dir: Path | Non
 
 # --- writing the site -----------------------------------------------------------------------------
 
+def page_title(name: str) -> str:
+    """The <title> of a post or wiki page: its own title, never reworded, then as much of the site's
+    name as stays under TITLE_LIMIT."""
+    for site_name in (SITE_TITLE, SHORT_SITE_TITLE):
+        title = f"{name} | {site_name}"
+        if len(title) < TITLE_LIMIT:
+            return title
+    return name
+
+
 def make_env(site: Site, site_url: str, base: str) -> Environment:
     env = Environment(loader=FileSystemLoader(ROOT / "templates"), autoescape=select_autoescape(["html"]),
                       trim_blocks=True, lstrip_blocks=True)
@@ -749,6 +761,7 @@ def make_env(site: Site, site_url: str, base: str) -> Environment:
     env.globals.update(site_title=SITE_TITLE, site_subtitle=SITE_SUBTITLE, site_url=site_url, base=base,
                        types=wiki.TYPES, counter=counter, ga=ga,
                        css_version=hashlib.sha256((ROOT / "static" / "style.css").read_bytes()).hexdigest()[:10])
+    env.globals["page_title"] = page_title
     env.globals["has_tags"] = bool(tag_index(site.posts))
     env.globals["post_style"] = site.style
     env.globals["wiki_style"] = site.wiki_style

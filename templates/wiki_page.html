@@ -2,7 +2,7 @@
 {% import "_badges.html" as badges with context %}
 {% from "_map.html" import barovia %}
 {% set section = "wiki" %}
-{% block title %}{{ page.title }} | {{ site_title }}{% endblock %}
+{% block title %}{{ page_title(page.title) }}{% endblock %}
 {% block description %}{{ page.summary or page.title }}{% endblock %}
 {% block content %}
     <article class="post">

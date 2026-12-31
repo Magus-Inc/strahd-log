@@ -2,7 +2,7 @@
 {% from "_map.html" import barovia %}
 {% import "_badges.html" as badges with context %}
 {% set section = "chronicle" %}
-{% block title %}{{ post.title }} | {{ site_title }}{% endblock %}
+{% block title %}{{ page_title(post.title) }}{% endblock %}
 {% block description %}{{ post.tagline or post.teaser or post.title }}{% endblock %}
 {% block main_class %}{% if post.toc | length >= 3 %}with-toc{% endif %}{% endblock %}
 {% block content %}

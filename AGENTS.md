@@ -140,6 +140,10 @@
   picture's own description from the post or wiki; wiki thumbnails and party faces read the one their
   page gives that picture (`WikiPage.alt_for`, else the page's title); search result thumbnails use
   the result's title. `tests/test_alt_text.py` checks the built site and the templates.
+- Page titles (2026-12-31, Bing site scan): every `<title>` stays under 70 characters. Post and wiki
+  pages use `build.page_title`: the page's own title, whole, then as much of the site's name as fits
+  (the full name, "Owlbear Chronicles", or none). Never reword a post title to fit.
+  `tests/test_page_titles.py` checks the built site.
 - Section links (Chris, 2026-11-04): every h2 and h3 in a page's `<main>` gets a link icon to its own
   section (`headings.py`, run by `build.write` on every page), pointing at the `<section>` it labels
   when there is one (/start/#story). Tapping it copies the address. Don't hand-add heading links.
