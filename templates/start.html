@@ -38,7 +38,7 @@
       <ol class="chapters">
 {% for c in s.chapters %}
         <li class="chapter">
-          {% set copies = s.small.get(c.picture, []) %}<img class="chapter-pic" src="{{ base }}{{ (copies | first)[0] if copies else c.picture }}"{% if copies | length > 1 %} srcset="{% for f, w in copies %}{{ base }}{{ f }} {{ w }}w{{ ', ' if not loop.last }}{% endfor %}" sizes="(min-width: 760px) 22rem, 100vw"{% endif %} alt="" loading="lazy" decoding="async">
+          {% set copies = s.small.get(c.picture, []) %}<img class="chapter-pic" src="{{ base }}{{ (copies | first)[0] if copies else c.picture }}"{% if copies | length > 1 %} srcset="{% for f, w in copies %}{{ base }}{{ f }} {{ w }}w{{ ', ' if not loop.last }}{% endfor %}" sizes="(min-width: 760px) 22rem, 100vw"{% endif %} alt="{{ c.picture_alt }}" loading="lazy" decoding="async">
           <div class="chapter-text">
             <p class="chapter-meta">Chapter {{ loop.index }} &middot; {{ c.span }} &middot; {{ c.posts | length }} session{{ "s" if c.posts | length != 1 }}</p>
             <h3>{{ c.title }}</h3>

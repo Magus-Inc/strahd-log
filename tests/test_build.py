@@ -925,9 +925,10 @@ def test_home_cards_show_the_posts_feature_picture(picture_site):
     home = read(picture_site / "index.html")
     one = card_for(home, "One Picture")
     assert 'class="card-pic"' in one and 'src="/images/cards/post-one.webp"' in one
-    assert 'alt=""' in one and 'loading="lazy"' in one  # the title next to it says what it is
+    # the picture's own description: the title beside it does not say what it shows (2026-12-31)
+    assert 'alt="A misty road"' in one and 'loading="lazy"' in one
     two = card_for(home, "Two Pictures")
-    assert 'src="/images/cards/post-two.webp"' in two
+    assert 'src="/images/cards/post-two.webp"' in two and 'alt="The hag"' in two
     with Image.open(picture_site / "images" / "cards" / "post-two.webp") as pic:
         assert pic.getpixel((pic.width // 2, pic.height // 2))[1] > 100  # the green hag, not the black crow
         assert pic.width <= build.CARD_PIC_WIDTH

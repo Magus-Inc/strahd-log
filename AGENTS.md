@@ -135,6 +135,11 @@
   page with a grid of pictures goes in `GRID_PAGES` in `tests/test_picture_weight.py` and gets small
   copies the same way; that test fails when a grid page loads a full-size picture or one over 100 KB,
   or when any other page that is not an article shows more than 6 pictures.
+- Alt text (2026-12-31, after Bing listed the home page's 54 card pictures): every picture has an
+  alt that says what it shows. Home cards and Start here chapters read the feature picture's own
+  description from the post or wiki. alt="" only where words beside it already name it: inside a
+  link that names it, inside aria-hidden, or a face/thumbnail (`images/thumbs/`) on its page's own
+  card. `tests/test_alt_text.py` checks the built site.
 - Section links (Chris, 2026-11-04): every h2 and h3 in a page's `<main>` gets a link icon to its own
   section (`headings.py`, run by `build.write` on every page), pointing at the `<section>` it labels
   when there is one (/start/#story). Tapping it copies the address. Don't hand-add heading links.
