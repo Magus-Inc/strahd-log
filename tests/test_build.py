@@ -792,7 +792,7 @@ def test_wiki_cards_show_a_thumbnail_of_the_first_picture(badge_site):
     index = read(badge_site / "wiki" / "index.html")
     aera = card_for(index, "Aera")
     assert 'class="pic-thumb"' in aera and 'src="/images/thumbs/aera.webp"' in aera
-    assert 'loading="lazy"' in aera and 'alt=""' in aera
+    assert 'loading="lazy"' in aera and 'alt="Aera"' in aera  # its picture's description (2026-12-31)
     assert "2 pictures" in aera  # the count, for screen readers and as the corner number
     assert "pic-thumb" not in card_for(index, "Grom")
     assert "pic-thumb" not in card_for(index, "Lost")  # its picture file is missing: no broken image

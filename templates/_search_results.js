@@ -41,7 +41,7 @@ var SearchResults = (function () {
     return {
       className: "card result" + (h.e.p ? " has-pic" : ""),
       html: h.e.p ? '<div class="wiki-card-text">' + text + '</div><span class="pic-badge"><span class="pic-thumb"><img src="' + base + h.e.p +
-        '" alt="" loading="lazy" decoding="async"></span>' +
+        '" alt="' + esc(h.e.t) + '" loading="lazy" decoding="async"></span>' +
         (h.e.n > 1 ? '<span class="pic-count" role="img" aria-label="' + h.e.n + ' pictures">' + PICTURE_ICON + h.e.n + "</span>" : "") + "</span>" : text
     };
   }

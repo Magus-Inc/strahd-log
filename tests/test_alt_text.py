@@ -1,16 +1,11 @@
 """Every picture says what it shows (Chris, 2026-12-31: Bing listed 54 home page pictures with no
-alt text, the session cards).
+alt text, the session cards; then the wiki index and Start here: "lets fix all alt tags for images on
+all pages please").
 
 A picture's alt text is what a screen reader reads and what a search engine indexes, and on article
-pages it is also the hover tooltip. An empty alt (alt="") is kept only where words beside the picture
-already name what it shows, so a description would only repeat them:
-
-- inside a link whose own words name it (Start here's party faces, above each name), or
-- inside something hidden from screen readers (aria-hidden, the home page's row of party faces), or
-- a small face or thumbnail (images/thumbs/) on a card whose title is that page's name (the wiki index).
-
-Home page cards and Start here's chapter pictures show a scene the card's title does not name (the
-card "Barovia, Barovia" shows Ismark), so they carry the feature picture's own description.
+pages it is also the hover tooltip. No picture on the site has an empty alt: home cards read their
+feature picture's description, Start here chapters the wiki's, and wiki thumbnails and party faces
+the description their page gives that picture (else the page's title, `WikiPage.alt_for`).
 """
 from html.parser import HTMLParser
 
@@ -20,7 +15,6 @@ import build
 import start
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
-NAMED_BESIDE = "/images/thumbs/"  # faces and list-card thumbnails, shown beside the page's own name
 
 
 class Pictures(HTMLParser):
@@ -69,35 +63,43 @@ def pictures_in(html: str) -> list[tuple[str, str | None, bool, str]]:
 
 def problems(html: str) -> list[str]:
     bad = []
-    for src, alt, hidden, link_words in pictures_in(html):
+    for src, alt, _, _ in pictures_in(html):
         if alt is None:
             bad.append(f"{src}: no alt attribute")
-        elif not alt.strip() and not (hidden or link_words or NAMED_BESIDE in src):
-            bad.append(f"{src}: empty alt, and nothing beside it names what it shows")
+        elif not alt.strip():
+            bad.append(f"{src}: empty alt")
     return bad
 
 
 def test_problems_finds_a_card_picture_with_no_description():
     html = '<li class="card"><div class="card-pic"><img src="/images/cards/post-x.webp" alt=""></div>' \
            '<h4><a href="/posts/x/">Barovia, Barovia</a></h4></li>'
-    assert problems(html) == ["/images/cards/post-x.webp: empty alt, and nothing beside it names what it shows"]
+    assert problems(html) == ["/images/cards/post-x.webp: empty alt"]
 
 
 def test_problems_finds_a_picture_with_no_alt_at_all():
     assert problems('<p><img src="/images/a.jpg"></p>') == ["/images/a.jpg: no alt attribute"]
 
 
-def test_problems_allows_empty_alt_where_words_beside_it_name_it():
+def test_problems_finds_empty_alt_even_beside_a_name():
     html = ('<a href="/wiki/malron/"><img src="/images/small/malron-400.webp" alt=""><strong>Malron</strong></a>'
-            '<span aria-hidden="true"><img src="/images/small/aera-400.webp" alt=""></span>'
-            '<li><a href="/wiki/olfin/">Olfin</a><span class="pic-thumb"><img src="/images/thumbs/olfin.webp" alt="">'
-            '</span></li>')
-    assert problems(html) == []
+            '<span aria-hidden="true"><img src="/images/thumbs/aera.webp" alt=""></span>')
+    assert problems(html) == ["/images/small/malron-400.webp: empty alt", "/images/thumbs/aera.webp: empty alt"]
 
 
-def test_problems_does_not_count_a_closed_link_as_words_beside_a_later_picture():
-    html = '<a href="/x/">Words</a><div><img src="/images/small/castle-800.webp" alt=""></div>'
-    assert problems(html) == ["/images/small/castle-800.webp: empty alt, and nothing beside it names what it shows"]
+def test_alt_for_reads_the_pages_own_description_else_its_title():
+    import wiki
+    page = wiki.WikiPage(slug="aera", title="Aera Emberwind",
+                         body_md="![Aera &amp; her bow, in green](/images/aera-ai.jpg)\n\n![](/images/aera-2.jpg)")
+    assert page.alt_for("/images/aera-ai.jpg") == "Aera & her bow, in green"
+    assert page.alt_for("/images/aera-2.jpg") == "Aera Emberwind"
+
+
+def test_wiki_index_thumbnails_describe_their_picture(real_build):
+    html = (real_build.out / "wiki" / "index.html").read_text(encoding="utf-8")
+    thumbs = [alt for src, alt, _, _ in pictures_in(html) if "/images/thumbs/" in src]
+    assert len(thumbs) >= 100 and all(alt and alt.strip() for alt in thumbs)
+    assert any(alt.startswith("Ismark") for alt in thumbs)
 
 
 def test_every_picture_on_the_real_site_says_what_it_shows(real_build):
@@ -150,3 +152,12 @@ def test_chapter_picture_takes_the_wiki_pictures_description():
 @pytest.mark.parametrize("bad", ['<img src="/a.jpg" alt="  ">'])
 def test_blank_alt_counts_as_empty(bad):
     assert problems(bad)
+
+
+def test_no_template_or_script_writes_an_empty_alt():
+    """Pictures the browser adds (search result thumbnails) need alt text too; they use the result's title."""
+    from pathlib import Path
+    templates = Path(__file__).resolve().parent.parent / "templates"
+    found = [f.name for f in templates.iterdir() if f.is_file() and 'alt=""' in f.read_text(encoding="utf-8")]
+    assert not found
+    assert "alt=\"' + esc(h.e.t) + '\"" in (templates / "_search_results.js").read_text(encoding="utf-8")
