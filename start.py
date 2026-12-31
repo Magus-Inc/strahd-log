@@ -7,8 +7,9 @@ pick page, 2026-11-04.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 
 import yaml
@@ -35,6 +36,7 @@ class Chapter:
     posts: list  # oldest first
     picture: str  # images/<file>
     html: str = ""
+    picture_alt: str = ""  # the picture's description where the wiki or a post shows it (its alt text)
     moments: list[Moment] = field(default_factory=list)
 
     @property
@@ -95,6 +97,19 @@ def first_name(page) -> str:
     return page.title.split()[0]
 
 
+PICTURE = re.compile(r"!\[([^\]]*)\]\(\s*<?/?([^)\s>]+)")
+
+
+def picture_alt(picture: str, pages) -> str:
+    """The description a wiki page or post gives this picture (images/<file>), else "". A chapter
+    picture shows a scene its title does not name, so it reads that description (2026-12-31)."""
+    for page in pages:
+        for alt, src in PICTURE.findall(getattr(page, "body_md", "") or ""):
+            if src.split("?")[0] == picture and alt.strip():
+                return unescape(alt).strip()
+    return ""
+
+
 def load(path: Path) -> dict:
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
 
@@ -140,6 +155,7 @@ def plan(data: dict, posts: list, pages: list, static_dir: Path, render=lambda m
             raise ValueError(f"data/start-here.yaml: {title} ends before it starts")
         chapter = Chapter(title, oldest[where[first.slug]:where[last.slug] + 1], picture(entry["picture"], title),
                           render(entry.get("text", "")))
+        chapter.picture_alt = picture_alt(chapter.picture, [*pages, *posts])
         for post in chapter.posts:
             for key, kind, words in MOMENTS:
                 people = post.party.get(key) or []

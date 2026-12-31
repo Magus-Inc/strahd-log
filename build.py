@@ -91,6 +91,7 @@ class Post:
     sources: list[str] = field(default_factory=list)
     feature: str = ""  # front matter `feature:`: the feature picture's file name, when the story has several
     card_pic: str = ""  # images/cards/post-<slug>.webp: the feature picture, small, for the home page card
+    card_alt: str = ""  # the feature picture's own description, the card picture's alt text
 
     @property
     def path(self) -> str:
@@ -423,6 +424,7 @@ def make_card_pictures(posts: list[Post], static_dir: Path, out_dir: Path) -> No
         with Image.open(picture[0]) as image:
             flat_rgb(image, CARD_PIC_WIDTH, CARD_PIC_WIDTH * 2).save(out_dir / rel, "WEBP", quality=78)
         post.card_pic = rel
+        post.card_alt = picture[1]
 
 
 def small_copy(source: Path, out_dir: Path, width: int, name: str = "") -> str:
