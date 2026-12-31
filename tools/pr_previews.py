@@ -52,9 +52,9 @@ def robots_txt(base_path: str, main: str = "") -> str:
     return f"User-agent: *\nDisallow: {normalize_base_path(base_path)}{PREVIEW_DIR}/\n" + sitemaps
 
 
-def previewable(pulls: list[dict], skip: int | None = None) -> list[dict]:
+def previewable(pulls: list[dict]) -> list[dict]:
     """Open pull requests whose branch is in this repository (never a fork's code), oldest first."""
-    keep = [p for p in pulls if p.get("number") != skip and p.get("isCrossRepository") is False]
+    keep = [p for p in pulls if p.get("isCrossRepository") is False]
     return sorted(keep, key=lambda p: p["number"])
 
 
@@ -147,29 +147,24 @@ def comment_body(number: int, url: str, state: str, sha: str = "", run_url: str 
     if state == "built":
         lines = [f"**Preview:** {url}", "",
                  f"Rebuilt for {sha[:7]} on every push. Search engines and page views skip it, and it goes away "
-                 "when this pull request closes." if sha else
-                 "Rebuilt on every push. Search engines and page views skip it, and it goes away when this pull "
+                 "after this pull request closes." if sha else
+                 "Rebuilt on every push. Search engines and page views skip it, and it goes away after this pull "
                  "request closes."]
     elif state == "failed":
         lines = ["**Preview:** the build failed, so there is no preview for this push."
                  + (f" [Workflow log]({run_url})" if run_url else "")]
-    elif state == "removed":
-        lines = ["**Preview:** removed now that this pull request is closed."]
     else:
         raise ValueError(f"unknown preview state {state!r}")
     return MARKER + "\n" + "\n".join(lines) + "\n"
 
 
 def comments_from_env(env: dict[str, str]) -> list[tuple[int, str]]:
-    """(pull request number, comment body) for every pull request this deploy touched: each preview
-    built or failed, and the pull request that is closing."""
+    """(pull request number, comment body) for every preview this deploy built or failed to build."""
     results = json.loads(env.get("RESULTS") or "{}")
     shas = {int(k): v for k, v in (results.get("shas") or {}).items()}
     origin, base, run_url = env.get("ORIGIN", ""), env.get("BASE_PATH", ""), env.get("RUN_URL", "")
     out = [(n, comment_body(n, preview_url(origin, base, n), "built", shas.get(n, ""))) for n in results.get("built", [])]
     out += [(n, comment_body(n, "", "failed", run_url=run_url)) for n in results.get("failed", [])]
-    if env.get("CLOSED") == "true" and env.get("NUMBER"):
-        out.append((int(env["NUMBER"]), comment_body(int(env["NUMBER"]), "", "removed")))
     return sorted(out)
 
 
@@ -195,17 +190,16 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--origin", required=True)
     b.add_argument("--base-path", default="")
     b.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "Magus-Inc/strahd-log"))
-    b.add_argument("--skip", type=int, help="leave out this pull request (it is closing)")
     b.add_argument("--public", type=Path, default=ROOT / "public")
     b.add_argument("--work", type=Path, default=ROOT / ".previews")
     c = sub.add_parser("comment", help="add or update the preview comment on a pull request")
     c.add_argument("--pr", type=int, required=True)
-    c.add_argument("--state", choices=["built", "failed", "removed"], required=True)
+    c.add_argument("--state", choices=["built", "failed"], required=True)
     c.add_argument("--url", default="")
     c.add_argument("--sha", default="")
     c.add_argument("--run-url", default="")
     c.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "Magus-Inc/strahd-log"))
-    e = sub.add_parser("comment-from-env", help="the workflow's comment step: NUMBER, RESULTS, CLOSED, ORIGIN, ...")
+    e = sub.add_parser("comment-from-env", help="the workflow's comment step: RESULTS, ORIGIN, BASE_PATH, RUN_URL")
     e.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", "Magus-Inc/strahd-log"))
     args = parser.parse_args(argv)
     if args.cmd == "comment-from-env":
@@ -218,7 +212,7 @@ def main(argv: list[str] | None = None) -> int:
                 failed += 1
         return 1 if failed else 0
     if args.cmd == "build":
-        pulls = previewable(open_pulls(args.repo), args.skip)
+        pulls = previewable(open_pulls(args.repo))
         results = build_previews(args.public, args.origin, args.base_path, args.repo, pulls, args.work)
         print(json.dumps(results))
         if os.environ.get("GITHUB_OUTPUT"):

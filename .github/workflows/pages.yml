@@ -6,29 +6,44 @@ name: Pages
 #
 # Pull request previews: every open pull request from a branch of this repository is built into
 # /pr-preview/pr-N/ and deployed with main, and the pull request gets a comment with the link. The
-# preview is rebuilt on each push and dropped when the pull request closes. tools/pr_previews.py keeps
+# preview is rebuilt on each push, and the first publish after the pull request closes drops it (a
+# merge publishes at once). tools/pr_previews.py keeps
 # previews out of search engines and page-view counts. Pull requests from forks get no preview.
 #
-# pull_request_target runs this file as it is on main, so the github-pages environment (which only
-# deploys from main) accepts it. The pull request's own code only runs in the build job, which can
-# read but not write.
+# A pull request starts the Checks workflow, and that starts this one (workflow_run). It runs this file
+# as it is on main, so the github-pages environment (which only deploys from main) accepts it. The pull
+# request's own code only runs in the build job, which can read but not write. It used to be
+# pull_request_target, which GitHub blocks by default in public repositories since 2026-12-02: every
+# run ended in "startup_failure" with no jobs.
 on:
   push:
     branches: [main]
-  pull_request_target:
-    types: [opened, reopened, synchronize, closed]
+  workflow_run:
+    workflows: [Checks]
+    types: [requested]  # when Checks starts, not when it ends: a preview doesn't wait for the tests
+    branches-ignore: [main]  # a push to main already runs this workflow
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# One publish at a time, the newest wins. A run whose build job will be skipped (a fork's pull request)
+# gets a group of its own, or it would cancel a publish of main and put nothing in its place. Keep the
+# condition the same as the build job's `if` (tests/test_pr_previews.py checks).
 concurrency:
-  group: pages
+  group: >-
+    ${{ (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.event == 'pull_request' &&
+    github.event.workflow_run.head_repository.full_name == github.repository))
+    && 'pages' || format('pages-skipped-{0}', github.run_id) }}
   cancel-in-progress: true
 
 jobs:
   build:
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -64,13 +79,11 @@ jobs:
           GOOGLE_ANALYTICS: G-7CE3V3QTJ8
       - name: Build pull request previews
         id: previews
-        run: python tools/pr_previews.py build --origin "$ORIGIN" --base-path "$BASE_PATH" --skip "$SKIP"
+        run: python tools/pr_previews.py build --origin "$ORIGIN" --base-path "$BASE_PATH"
         env:
           GH_TOKEN: ${{ github.token }}
           ORIGIN: ${{ steps.pages.outputs.origin }}
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
-          # A closing pull request is left out, which removes its preview.
-          SKIP: ${{ github.event.action == 'closed' && github.event.pull_request.number || 0 }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
@@ -105,10 +118,7 @@ jobs:
         run: python3 tools/pr_previews.py comment-from-env
         env:
           GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.pull_request.number }}
           RESULTS: ${{ needs.build.outputs.results }}
-          CLOSED: ${{ github.event.action == 'closed' }}
           ORIGIN: ${{ needs.build.outputs.origin }}
           BASE_PATH: ${{ needs.build.outputs.base_path }}
-          SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
