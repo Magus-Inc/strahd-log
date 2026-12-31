@@ -391,6 +391,7 @@ def make_thumbnails(pages: list[wiki.WikiPage], static_dir: Path, out_dir: Path)
                 image.thumbnail((THUMB_SIZE, THUMB_SIZE))
                 image.save(out_dir / thumb, "WEBP", quality=80)
             page.thumb = thumb
+            page.thumb_alt = page.alt_for(src)
             break
 
 

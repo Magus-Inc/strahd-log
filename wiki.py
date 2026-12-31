@@ -47,6 +47,7 @@ SKIP_TAGS = {"a", "h1", "h2", "h3", "h4", "h5", "h6", "code", "pre", "script", "
 
 
 PICTURE = re.compile(r"!\[[^\]]*\]\(\s*<?([^)\s>]+)")
+PICTURE_ALT = re.compile(r"!\[([^\]]*)\]\(\s*<?([^)\s>]+)")
 
 
 @dataclass
@@ -84,6 +85,7 @@ class WikiPage:
     top_picture: str = ""  # the first picture and its caption, when the wiki layout puts it at the top
     facts: list = field(default_factory=list)  # the facts box (wikistyle.facts), when the layout has one
     thumb: str = ""  # small copy of the first picture for list cards (images/thumbs/...), set by the build
+    thumb_alt: str = ""  # that picture's description (alt_for), the thumbnail's alt text, set with thumb
 
     @property
     def path(self) -> str:
@@ -93,6 +95,14 @@ class WikiPage:
     def pictures(self) -> list[str]:
         """Images in the page's own text, in order; list pages badge a page that has any."""
         return PICTURE.findall(self.body_md)
+
+    def alt_for(self, src: str) -> str:
+        """The description the page's text gives one of its pictures, else the page's title, so a
+        thumbnail or face of it always has alt text (Chris, 2026-12-31: "fix all alt tags")."""
+        for alt, found in PICTURE_ALT.findall(self.body_md):
+            if found == src and alt.strip():
+                return htmllib.unescape(alt).strip()
+        return self.title
 
     @property
     def real_names(self) -> list[str]:
